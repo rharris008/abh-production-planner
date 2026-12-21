@@ -1372,11 +1372,10 @@ describe('OP1: one locked plan, same shifts in the table and the shift list', ()
     assert.ok(!SRC.includes('cap10perShift * 2 * fwdDays10 * eff'));
   });
 
-  test('OP1 — shutdown dates are unchanged', () => {
-    assert.ok(SRC.includes("['2026-12-29','Factory Closure']"));
-    assert.ok(SRC.includes("['2027-01-02','Factory Closure']"));
-    assert.ok(!SRC.includes("['2026-12-24','Factory Closure']"));
-    assert.ok(!SRC.includes("['2027-01-04','Factory Closure']"));
+  test('OP1 — no Christmas/New Year factory closure (Rob Harris 21/12/2026)', () => {
+    for (const d of ['2026-12-24','2026-12-29','2026-12-30','2026-12-31','2027-01-02','2027-01-04']) {
+      assert.ok(!SRC.includes(`['${d}','Factory Closure']`), d);
+    }
   });
 
   test('OP1 — 23/11 and 30/11 shift list lines and SKUs are the locked rows', () => {
