@@ -6977,7 +6977,7 @@ async function sbPull() {
     const _fyYear = _fyMM >= 7 ? _fyYYYY + 1 : _fyYYYY;
     const _browserYear = new Date().getFullYear();
     if (_fyYear < _browserYear - 1 || _fyYear > _browserYear + 2) console.warn('[H1] FY year out of expected range — check localToday(). Derived:', _fyYear, 'Browser year:', _browserYear);
-    const rNSA = await sbFetch(`ops_sales_actuals_weekly?fy_year=eq.${_fyYear}&select=week_start,sku,channel,pallets`); if (rNSA && rNSA.length) { applyNSSalesActualsFromSB(rNSA); }
+    const rNSA = await sbFetchAll(`ops_sales_actuals_weekly?fy_year=eq.${_fyYear}&select=week_start,sku,channel,pallets&order=week_start,sku,channel,id`); if (rNSA && rNSA.length) { applyNSSalesActualsFromSB(rNSA); }
     const rSt  = await sbFetch('stock');             if (rSt  && rSt.length)  { applyStockFromSB(rSt);   loaded.push('Stock'); }
     const rPH  = await sbFetch('public_holidays');   if (rPH  && rPH.length)  { applyPublicHolidays(rPH); loaded.push('Holidays'); }
     const rOO  = await sbFetch('open_order_lines');   if (rOO  && rOO.length)  { applyOpenOrdersFromSB(rOO); loaded.push('OpenOrders'); }
@@ -7134,6 +7134,19 @@ async function sbPull() {
   } catch (e) {
     sbStatus('ℹ ' + (e.name === 'AbortError' ? 'Timeout' : 'Load failed') + ' — using embedded', 'warn');
     console.warn('Supabase pull error:', e);
+  }
+}
+
+// Supabase returns at most 1,000 rows per request, so read every page.
+// The query must carry a unique sort order. Returns null if any page fails:
+// a partial result would silently understate the totals.
+async function sbFetchAll(query) {
+  const PAGE = 1000, all = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const rows = await sbFetch(`${query}&limit=${PAGE}&offset=${offset}`);
+    if (!Array.isArray(rows)) return null;
+    all.push(...rows);
+    if (rows.length < PAGE) return all;
   }
 }
 
