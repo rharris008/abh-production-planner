@@ -46,7 +46,7 @@ These are the ONE authoritative source for each calculation.
 
 | ID | Function | Line | Returns | Authoritative for |
 |----|----------|------|---------|-------------------|
-| F-02 | `getDemand(week)` | 1010 | `{sku: {ww,coles,metcash,other,total}}` | Raw merged demand from COMBINED + otherDemand. All demand reads start here. |
+| F-02 | `getDemand(week)` | 1053 | `{sku: {ww,coles,metcash,other,total}}` | Raw merged demand from COMBINED + otherDemand. All demand reads start here. Exception: weeks in `OO_ONLY_DEMAND_WEEKS` (currently 2026-12-28, Rob Harris 26/12/2026) return confirmed open orders dated Mon–Fri of that week via `getOpenOrderDemand(week)`, split by retailer; forecast and otherDemand are ignored. Falls back to forecast if open orders are not loaded. |
 | F-03 | `getAdjustedDemand(week)` | 1032 | Same shape | Mid-week demand scaling (Mon 5/5 … Wed 3/5, Thu+ zeroed). Called by `planWeek` for current-week demand only. |
 
 ### Date and calendar

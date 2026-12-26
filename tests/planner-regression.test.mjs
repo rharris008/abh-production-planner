@@ -1425,3 +1425,30 @@ describe('OP1: one locked plan, same shifts in the table and the shift list', ()
   });
 
 });
+
+describe('OO1: open-orders-only demand weeks', () => {
+  test('OO1 — w/c 28/12/2026 demand = open orders only, forecast ignored', async () => {
+    const { runInContext, createContext } = await import('node:vm');
+    const start = SRC.indexOf('const OO_ONLY_DEMAND_WEEKS');
+    const end = SRC.indexOf('\n// ── Mid-week demand scaling', start);
+    const src = SRC.slice(start, end) + '\nthis.getDemand = getDemand;';
+    const ctx = {
+      SKUS: ['10L Cask', '5L Cask', '2L Bottle', '600ml 12pk', '600ml 6pk'],
+      addDays: (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); },
+      COMBINED: { '2026-12-28': { '10L Cask': { ww: 388, coles: 217, metcash: 43 } },
+                  '2027-01-04': { '10L Cask': { ww: 388, coles: 217, metcash: 43 } } },
+      otherDemand: { '10L Cask': 5 },
+      openOrdersData: [
+        { date: '2026-12-29', sku: '10L Cask', retailer: 'Woolworths', pallets: 100 },
+        { date: '2026-12-30', sku: '10L Cask', retailer: 'Coles', pallets: 50 },
+        { date: '2026-12-31', sku: '10L Cask', retailer: 'Aldi', pallets: 7 },
+        { date: '2027-01-05', sku: '10L Cask', retailer: 'Woolworths', pallets: 999 },
+      ],
+    };
+    runInContext(src, createContext(ctx));
+    const d = ctx.getDemand('2026-12-28')['10L Cask'];
+    assert.equal(d.ww, 100); assert.equal(d.coles, 50); assert.equal(d.metcash, 0);
+    assert.equal(d.other, 7); assert.equal(d.total, 157);
+    assert.equal(ctx.getDemand('2027-01-04')['10L Cask'].total, 388 + 217 + 43 + 5);
+  });
+});

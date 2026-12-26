@@ -1030,7 +1030,30 @@ const wkLabel= w => `${fmtD(w)} - ${fmtD(addDays(w,4))}`;
 
 // ══ DEMAND ═══════════════════════════════════════════════════════════════════
 // see PLANNER_LOGIC_MAP.md § Demand pipeline
+// Open-orders-only weeks (Mon date). For these weeks demand = confirmed NS open orders
+// dated Mon–Fri of that week, split by retailer. Retailer forecast and otherDemand are
+// ignored because no further orders will be received for the week.
+// Rob Harris 26/12/2026: w/c 28/12/2026 is a short Christmas week — deliver open orders only.
+// If open orders are not loaded, the week falls back to forecast demand.
+const OO_ONLY_DEMAND_WEEKS = new Set(['2026-12-28']);
+function getOpenOrderDemand(week) {
+  const r = {};
+  SKUS.forEach(s => r[s] = {ww:0, coles:0, metcash:0, other:0, total:0});
+  const wkEnd = addDays(week, 4);
+  (openOrdersData || []).forEach(o => {
+    if (!r[o.sku] || o.date < week || o.date > wkEnd) return;
+    const key = o.retailer === 'Woolworths' ? 'ww'
+              : o.retailer === 'Coles' ? 'coles'
+              : o.retailer === 'Metcash/IGA' ? 'metcash' : 'other';
+    r[o.sku][key]   += o.pallets || 0;
+    r[o.sku].total  += o.pallets || 0;
+  });
+  return r;
+}
 function getDemand(week) {
+  if (OO_ONLY_DEMAND_WEEKS.has(week) && openOrdersData && openOrdersData.length) {
+    return getOpenOrderDemand(week);
+  }
   const d = COMBINED[week] || {};
   const r = {};
   SKUS.forEach(s => {
